@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wine List Analyzer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, 'Times New Roman', serif; background: #f5f0eb; min-height: 100vh; display: flex; justify-content: center; padding: 2rem 1rem; color: #1a1008; }
+  .app { width: 100%; max-width: 480px; }
+  .logo { text-align: center; margin-bottom: 2rem; }
+  .logo h1 { font-size: 28px; font-weight: normal; letter-spacing: 0.04em; color: #1a1008; }
+  .logo p { font-size: 13px; color: #8a7060; margin-top: 4px; font-style: italic; }
+  .divider { border: none; border-top: 1px solid #d4c4b0; margin: 0.75rem auto 2rem; width: 60px; }
+  .card { background: #fff; border: 1px solid #e0d4c4; border-radius: 4px; padding: 1.5rem; margin-bottom: 1rem; }
+  label { display: block; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #8a7060; margin-bottom: 8px; }
+  input[type="password"] { width: 100%; padding: 10px 12px; border: 1px solid #d4c4b0; border-radius: 3px; font-size: 14px; font-family: monospace; background: #faf7f4; color: #1a1008; outline: none; }
+  .notice { background: #faf7f4; border: 1px solid #e0d4c4; border-radius: 3px; padding: 10px 12px; font-size: 12px; color: #8a7060; font-style: italic; margin-top: 1rem; }
+  .upload-zone { border: 1.5px dashed #d4c4b0; border-radius: 4px; padding: 2.5rem 1rem; text-align: center; cursor: pointer; background: #faf7f4; }
+  .upload-zone:hover { background: #f0e8df; }
+  .upload-zone p { font-size: 15px; color: #5a4030; }
+  .upload-zone small { font-size: 12px; color: #8a7060; margin-top: 6px; display: block; font-style: italic; }
+  img#preview { width: 100%; border-radius: 3px; max-height: 200px; object-fit: cover; margin-bottom: 1rem; border: 1px solid #e0d4c4; }
+  .btn { width: 100%; padding: 13px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; font-family: Georgia, serif; border: none; border-radius: 3px; cursor: pointer; }
+  .btn-primary { background: #8b1a1a; color: #fff; }
+  .btn-primary:hover { background: #6e1414; }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-secondary { background: transparent; color: #8b1a1a; border: 1px solid #8b1a1a; margin-top: 10px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .status-box { background: #faf7f4; border: 1px solid #e0d4c4; border-radius: 4px; padding: 1.25rem; margin-bottom: 1rem; }
+  .status-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #d4c4b0; flex-shrink: 0; }
+  .status-label { font-size: 14px; color: #8a7060; font-style: italic; }
+  .spinner { width: 14px; height: 14px; border: 2px solid #e0d4c4; border-top-color: #8b1a1a; border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .check { font-size: 16px; color: #3B6D11; flex-shrink: 0; display: none; }
+  .error-box { background: #fff0f0; border: 1px solid #e0b0b0; border-radius: 3px; padding: 12px; font-size: 13px; color: #8b1a1a; margin-bottom: 1rem; display: none; }
+  .tab-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.5rem; }
+  .tab-btn { padding: 10px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; font-family: Georgia, serif; border: 1px solid #d4c4b0; border-radius: 3px; cursor: pointer; background: transparent; color: #8a7060; }
+  .tab-btn.active { background: #8b1a1a; color: #fff; border-color: #8b1a1a; }
+  .wine-card { background: #fff; border: 1px solid #e0d4c4; border-radius: 4px; padding: 1.25rem; margin-bottom: 10px; }
+  .wine-rank { font-size: 11px; color: #b09080; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .wine-name { font-size: 16px; color: #1a1008; margin-bottom: 2px; }
+  .wine-vintage { font-size: 13px; color: #8a7060; font-style: italic; margin-bottom: 12px; }
+  .wine-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .meta-item { background: #faf7f4; border-radius: 3px; padding: 8px 10px; }
+  .meta-lbl { font-size: 10px; color: #b09080; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 3px; }
+  .meta-val { font-size: 15px; color: #1a1008; }
+  .meta-val.good { color: #3B6D11; }
+  .meta-val.warn { color: #854F0B; }
+  .meta-val.bad { color: #8b1a1a; }
+  .section-lbl { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #b09080; margin: 1.5rem 0 0.75rem; }
+  .not-found-card { background: #faf7f4; border: 1px solid #e0d4c4; border-radius: 4px; padding: 1rem 1.25rem; margin-bottom: 8px; opacity: 0.6; }
+  .disclaimer { font-size: 11px; color: #b09080; text-align: center; font-style: italic; margin-top: 1rem; padding: 0 1rem; }
+  #file-input { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="logo">
+    <h1>Wine List Analyzer</h1>
+    <p>Find the best value at your table</p>
+    <hr class="divider">
+  </div>
+
+  <div id="screen-setup" class="screen active">
+    <div class="card">
+      <label>Claude API Key</label>
+      <input type="password" id="claude-key" placeholder="sk-ant-api03-..." />
+      <div class="notice">Your key is sent only to your local server, which forwards it to Anthropic. It is never stored.</div>
+    </div>
+    <div class="card">
+      <label>Wine List Photo</label>
+      <input type="file" id="file-input" accept="image/*" />
+      <img id="preview" style="display:none;" />
+      <div class="upload-zone" id="upload-zone">
+        <p>Click to upload a photo</p>
+        <small>of a restaurant wine list</small>
+      </div>
+    </div>
+    <div id="setup-error" class="error-box"></div>
+    <button class="btn btn-primary" id="analyze-btn" disabled>Analyze Wine List</button>
+  </div>
+
+  <div id="screen-loading" class="screen">
+    <div class="card">
+      <div style="font-size:18px; margin-bottom:1rem; color:#1a1008;">Analyzing your wine list...</div>
+      <div class="status-box">
+        <div class="status-row"><div class="spinner" id="spin1"></div><span class="check" id="chk1">✓</span><div class="status-dot" id="dot1"></div><span class="status-label" id="lbl1">Reading wine list from photo...</span></div>
+        <div class="status-row"><div class="spinner" id="spin2"></div><span class="check" id="chk2">✓</span><div class="status-dot" id="dot2"></div><span class="status-label" id="lbl2">Estimating retail prices &amp; ratings...</span></div>
+        <div class="status-row"><div class="spinner" id="spin3"></div><span class="check" id="chk3">✓</span><div class="status-dot" id="dot3"></div><span class="status-label" id="lbl3">Calculating markups &amp; ranking...</span></div>
+      </div>
+      <div id="loading-error" class="error-box"></div>
+      <button class="btn btn-secondary" onclick="reset()">Start Over</button>
+    </div>
+  </div>
+
+  <div id="screen-results" class="screen">
+    <div style="margin-bottom:1.5rem;">
+      <div style="font-size:22px; color:#1a1008; margin-bottom:4px;">Results</div>
+      <div style="font-size:13px; color:#8a7060; font-style:italic;" id="result-subtitle"></div>
+    </div>
+    <div class="tab-row">
+      <button class="tab-btn active" id="tab-value" onclick="switchTab('value')">Best Value</button>
+      <button class="tab-btn" id="tab-rated" onclick="switchTab('rated')">Top Rated</button>
+    </div>
+    <div id="results-value"></div>
+    <div id="results-rated" style="display:none;"></div>
+    <p class="disclaimer">Retail prices are Claude's estimates based on training data, not live market prices. Use as a general guide.</p>
+    <button class="btn btn-secondary" onclick="reset()">Scan Another List</button>
+  </div>
+</div>
+
+<script>
+let imageBase64 = null, imageType = null;
+const uploadZone = document.getElementById('upload-zone');
+const fileInput = document.getElementById('file-input');
+const analyzeBtn = document.getElementById('analyze-btn');
+const preview = document.getElementById('preview');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  imageType = file.type;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    imageBase64 = ev.target.result.split(',')[1];
+    preview.src = ev.target.result;
+    preview.style.display = 'block';
+    uploadZone.style.display = 'none';
+    checkReady();
+  };
+  reader.readAsDataURL(file);
+});
+document.getElementById('claude-key').addEventListener('input', checkReady);
+
+function checkReady() {
+  analyzeBtn.disabled = !imageBase64;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function setStep(n, state) {
+  document.getElementById('dot'+n).style.display = state==='pending'?'block':'none';
+  document.getElementById('spin'+n).style.display = state==='active'?'block':'none';
+  document.getElementById('chk'+n).style.display = state==='done'?'inline':'none';
+  document.getElementById('lbl'+n).style.color = state==='active'?'#1a1008':state==='done'?'#3B6D11':'#8a7060';
+}
+
+async function callClaude(payload) {
+  const resp = await fetch('/api/claude', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err?.error?.message || err?.error || 'HTTP ' + resp.status);
+  }
+  return resp.json();
+}
+
+analyzeBtn.addEventListener('click', async () => {
+  
+  
+  document.getElementById('setup-error').style.display = 'none';
+  showScreen('screen-loading');
+  setStep(1,'active'); setStep(2,'pending'); setStep(3,'pending');
+  const errEl = document.getElementById('loading-error');
+
+  let wines = [];
+  try {
+    const d1 = await callClaude({
+      model: 'claude-sonnet-4-6', max_tokens: 1000,
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: imageType, data: imageBase64 } },
+        { type: 'text', text: 'This is a restaurant wine list. Extract every wine you can see with a price listed. Return ONLY a valid JSON array, no markdown, no explanation. Each item: {"name": "producer and wine name", "vintage": "year as string or null", "restaurant_price": number}. Maximum 20 wines.' }
+      ]}]
+    });
+    const raw = d1.content.map(b => b.text||'').join('').replace(/```json|```/g,'').trim();
+    wines = JSON.parse(raw);
+    if (!Array.isArray(wines)||wines.length===0) throw new Error('No wines detected. Try a clearer, well-lit photo.');
+    setStep(1,'done');
+  } catch(e) {
+    errEl.textContent = 'Step 1 failed: ' + e.message;
+    errEl.style.display = 'block';
+    return;
+  }
+
+  setStep(2,'active');
+  let estimates = [];
+  try {
+    const wineList = wines.map((w,i) => `${i+1}. ${w.name}${w.vintage?' '+w.vintage:''}`).join('\n');
+    const d2 = await callClaude({
+      model: 'claude-sonnet-4-6', max_tokens: 1000,
+      messages: [{ role: 'user', content: `You are a wine pricing expert. For each wine below estimate: 1) average US retail price in USD for 750ml, 2) critic score out of 100 (null if obscure). Return ONLY a JSON array in the same order, no markdown:\n[{"retail_price": number_or_null, "score": number_or_null}, ...]\n\nWines:\n${wineList}` }]
+    });
+    const raw2 = d2.content.map(b => b.text||'').join('').replace(/```json|```/g,'').trim();
+    estimates = JSON.parse(raw2);
+    setStep(2,'done');
+  } catch(e) {
+    errEl.textContent = 'Step 2 failed: ' + e.message;
+    errEl.style.display = 'block';
+    return;
+  }
+
+  setStep(3,'active');
+  const enriched = wines.map((w,i) => {
+    const est = estimates[i]||{};
+    const retail = est.retail_price||null;
+    const markup = (w.restaurant_price&&retail) ? Math.round(((w.restaurant_price-retail)/retail)*100) : null;
+    return {...w, retail_price: retail, score: est.score||null, markup};
+  });
+  await new Promise(r => setTimeout(r,400));
+  setStep(3,'done');
+  setTimeout(() => renderResults(enriched), 500);
+});
+
+function renderResults(enriched) {
+  document.getElementById('result-subtitle').textContent = `${enriched.length} wine${enriched.length!==1?'s':''} analyzed`;
+  const withMarkup = enriched.filter(w=>w.markup!==null).sort((a,b)=>a.markup-b.markup).slice(0,5);
+  const withScore = enriched.filter(w=>w.score!==null).sort((a,b)=>b.score-a.score).slice(0,5);
+  const noData = enriched.filter(w=>w.markup===null&&w.score===null);
+  document.getElementById('results-value').innerHTML =
+    (withMarkup.length ? withMarkup.map((w,i)=>wineCard(w,i)).join('') : '<p style="color:#8a7060;font-size:14px;font-style:italic;">No markup data available.</p>') +
+    (noData.length ? `<div class="section-lbl">Price unknown</div>`+noData.map(w=>`<div class="not-found-card"><div class="wine-name">${w.name}${w.vintage?' '+w.vintage:''}</div><div style="font-size:12px;color:#b09080;margin-top:4px;font-style:italic;">Retail price not available</div></div>`).join('') : '');
+  document.getElementById('results-rated').innerHTML =
+    withScore.length ? withScore.map((w,i)=>wineCard(w,i)).join('') : '<p style="color:#8a7060;font-size:14px;font-style:italic;">No score data available.</p>';
+  showScreen('screen-results');
+}
+
+function wineCard(w,i) {
+  const markupStr = w.markup!==null?(w.markup>=0?'+':'')+w.markup+'%':'—';
+  const markupClass = w.markup!==null?(w.markup<100?'good':w.markup>200?'bad':'warn'):'';
+  return `<div class="wine-card">
+    <div class="wine-rank">#${i+1}</div>
+    <div class="wine-name">${w.name}</div>
+    <div class="wine-vintage">${w.vintage||'&nbsp;'}</div>
+    <div class="wine-meta">
+      <div class="meta-item"><div class="meta-lbl">List price</div><div class="meta-val">${w.restaurant_price?'$'+Number(w.restaurant_price).toFixed(0):'—'}</div></div>
+      <div class="meta-item"><div class="meta-lbl">Est. retail</div><div class="meta-val">${w.retail_price?'$'+w.retail_price.toFixed(0):'—'}</div></div>
+      <div class="meta-item"><div class="meta-lbl">Markup</div><div class="meta-val ${markupClass}">${markupStr}</div></div>
+      <div class="meta-item"><div class="meta-lbl">Est. score</div><div class="meta-val">${w.score?w.score+'/100':'—'}</div></div>
+    </div>
+  </div>`;
+}
+
+function switchTab(tab) {
+  document.getElementById('tab-value').classList.toggle('active',tab==='value');
+  document.getElementById('tab-rated').classList.toggle('active',tab==='rated');
+  document.getElementById('results-value').style.display = tab==='value'?'block':'none';
+  document.getElementById('results-rated').style.display = tab==='rated'?'block':'none';
+}
+
+function reset() {
+  imageBase64=null; imageType=null;
+  preview.style.display='none';
+  uploadZone.style.display='block';
+  fileInput.value='';
+  analyzeBtn.disabled=true;
+  document.getElementById('setup-error').style.display='none';
+  document.getElementById('loading-error').style.display='none';
+  showScreen('screen-setup');
+}
+</script>
+</body>
+</html>

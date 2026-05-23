@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: wine-list-analyzer
+    runtime: python
+    buildCommand: ""
+    startCommand: python server.py
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
